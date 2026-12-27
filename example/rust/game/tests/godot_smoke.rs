@@ -3,12 +3,11 @@
 //!
 //! Finds every capable `godot` binary on PATH and runs the GDScript test
 //! once per binary found:
-//!  - Godot-Kotlin (`godot-kotlin`) — compatible with Kotlin and GDExtension
-//!    (Rust). Exercises the Kotlin (GameService) checks.
+//!  - Vanilla Godot (`godot4` or `godot`) — compatible with GDExtension
+//!    (Rust), and with Kotlin through the Godot-JVM addon, which needs Godot
+//!    4.7+. Exercises the Kotlin (GameService) checks if `gradle` is on PATH.
 //!  - Godot .NET/Mono (`godot-mono`) — compatible with C# and GDExtension
 //!    (Rust). Exercises the C# (Achievements) checks.
-//!  - Vanilla Godot (`godot` or `godot4`) — compatible with GDExtension
-//!    (Rust) only.
 
 use std::env::{split_paths, var_os};
 use std::fs::metadata;
@@ -64,7 +63,7 @@ fn run(command: &str) {
     assert!(status.success(), "{command} failed");
 }
 
-/// Running `gradle` multiple times can be flaky. `godot-kotlin-jvm` plugin's
+/// Running `gradle` multiple times can be flaky. The Godot-JVM plugin's
 /// kspKotlin task often produces "Internal compiler error" / kspCaches
 /// FileNotFoundException.
 ///
@@ -102,7 +101,7 @@ fn godot_smoke_test() {
         eprintln!("godot_smoke_test: skipping — no godot4/godot binary on PATH.");
         return;
     };
-    let godot_kotlin_bin = find_on_path("godot-kotlin");
+    let has_gradle = find_on_path("gradle").is_some();
     let godot_mono_bin = find_on_path("godot-mono");
 
     let framework_root = framework_root();
@@ -126,17 +125,24 @@ fn godot_smoke_test() {
         framework_root.join("Cargo.toml").display()
     ));
 
-    // Each capable binary gets its own full smoke-test run, as some languages
-    // are incompatible with each other (e.g. Kotlin + C#).
-    let mut runs: Vec<&Path> = Vec::new();
+    // Each binary gets its own full smoke-test run, along with the service that
+    // must be registered in it. Without that, a runtime that fails to load would
+    // only skip its checks.
+    let mut runs: Vec<(&Path, Option<&str>)> = Vec::new();
 
-    if let Some(bin) = &godot_kotlin_bin {
+    if has_gradle {
         eprintln!(
             "godot_smoke_test: building Kotlin source, will run with '{}' — Kotlin integration will be exercised in-process.",
-            bin.display()
+            godot_bin.display()
         );
-        run_gradle(&["build"], &example_dir);
-        runs.push(bin);
+        run_gradle(&["installAddon", "build"], &example_dir);
+        runs.push((&godot_bin, Some("GameService")));
+    } else {
+        eprintln!(
+            "godot_smoke_test: using '{}' (no gradle on PATH — Kotlin integration checks will be skipped).",
+            godot_bin.display()
+        );
+        runs.push((&godot_bin, None));
     }
 
     if let Some(bin) = &godot_mono_bin {
@@ -148,23 +154,19 @@ fn godot_smoke_test() {
             "dotnet build {}",
             example_dir.join("rosetta-rpc-example.csproj").display()
         ));
-        runs.push(bin);
-    }
-
-    if runs.is_empty() {
-        eprintln!(
-            "godot_smoke_test: using '{}' (no godot-kotlin/godot-mono on PATH — Kotlin/C# integration checks will be skipped).",
-            godot_bin.display()
-        );
-        runs.push(&godot_bin);
+        runs.push((bin, Some("Achievements")));
     }
 
     // Run smoke_test.gd on all the Godot binaries we have.
-    for bin in runs {
-        run(&format!(
+    for (bin, required_service) in runs {
+        let mut command = format!(
             "{} --headless --path {} --script res://tests/smoke_test.gd",
             bin.display(),
             example_dir.display()
-        ));
+        );
+        if let Some(service) = required_service {
+            command.push_str(&format!(" -- --require-service={service}"));
+        }
+        run(&command);
     }
 }

@@ -17,11 +17,10 @@ dependencies {
 
 Your project's `build.gradle.kts` also needs:
 
-- **godot-kotlin-jvm already applied.** This library depends on
-  `godot-api-library`/`godot-core-library` as `compileOnly`, so the host
-  project must supply matching jars itself via the
-  `com.utopia-rise.godot-kotlin-jvm` plugin. It isn't usable as a standalone
-  JVM library.
+- **Godot-JVM 1.0 or later already applied.** This library depends on
+  `com.utopia-rise:godot-jvm` as `compileOnly`, so the host project must supply
+  it through the `com.utopia-rise.godot-jvm` plugin, which needs Godot 4.7 or
+  later. It isn't usable as a standalone JVM library.
 
 - **Generated Java sources on the classpath.** `protoc` emits plain Java
   message classes — only the DSL builders (e.g. `pingRequest { ... }`) are
@@ -32,15 +31,10 @@ Your project's `build.gradle.kts` also needs:
   sourceSets { main { java.srcDir("kotlin/generated/java") } }
   ```
 
-- **`registrationFilesDirectory` pointed at `kotlin/gdj`.** `RpcRuntime.gd`
-  finds the Kotlin runtime by scanning `res://kotlin/gdj` for a generated
-  `KotlinRuntime.gdj` file, so the `godot { }` block must write there:
-
-  ```kotlin
-  godot {
-    registrationFilesDirectory.set(projectDir.resolve("kotlin/gdj"))
-  }
-  ```
+- **Generated RPC code in a folder `RpcRuntime.gd` scans.** It finds the
+  Kotlin runtime by searching `res://kotlin/generated/rpc` for the generated
+  `KotlinRuntime.kt` file. If you generate the RPC code elsewhere, pass that
+  folder to `install.py` as `--kotlin-rpc-root`.
 
 See [example/build.gradle.kts](../example/build.gradle.kts) for a working
 configuration.
@@ -90,9 +84,8 @@ From any Godot `Node`, build an `RpcClient` with
 `GeneratedServiceFactory`, then call through the factory:
 
 ```kotlin
-@RegisterClass
+@Script
 class MyNode : Node2D() {
-  @RegisterFunction
   override fun _ready() {
     val services = GeneratedServiceFactory(GodotSupport.makeRpcClient(this))
 

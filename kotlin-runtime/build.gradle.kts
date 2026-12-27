@@ -1,12 +1,9 @@
 // The Kotlin runtime for the godot-rosetta-rpc cross-language
 // RPC framework — the Kotlin mirror of ../rust-runtime. A plain Kotlin/JVM
-// library (not the full com.utopia-rise.godot-kotlin-jvm app plugin, which
-// in this plugin version has no library mode — see
-// https://godot-kotl.in/en/stable/develop-libraries/ for a newer version
-// that does): it depends directly on the same godot-api/core-library jars
-// the plugin itself resolves, since it only needs the `godot.api.Node` /
-// `godot.core.Packed*Array` *types*, not entry scanning, .gdj generation, or
-// any of the app-packaging machinery. It never references any
+// library (not the full com.utopia-rise.godot-jvm app plugin): it depends
+// directly on the same godot-jvm artifact the plugin itself resolves, since it
+// only needs the `godot.api.Node` / `godot.core.Packed*Array` *types*, not
+// class registration or any of the app-packaging machinery. It never references any
 // project-specific generated type (see this module's README), which is what
 // keeps it publishable/reusable across projects.
 
@@ -27,9 +24,16 @@ repositories { mavenCentral() }
 kotlin { jvmToolchain(17) }
 
 dependencies {
-  // Host application can supply its own Godot API / Godot Core.
-  compileOnly(libs.godot.api.library.debug)
-  compileOnly(libs.godot.core.library.debug)
+  // Host application can supply its own Godot API / Godot Core. Both are
+  // variants of the one godot-jvm artifact, selected by capability.
+  for (module in listOf("api", "core")) {
+    compileOnly(libs.godot.jvm) {
+      capabilities { requireCapability("com.utopia-rise:godot-jvm-$module") }
+      attributes {
+        attribute(Attribute.of("com.utopia-rise.godot.build-type", String::class.java), "debug")
+      }
+    }
+  }
   // `api`, since this module exposes `com.google.protobuf.Message/Parser` in
   // its public API (RpcClient, RpcMethodDescriptor).
   api(libs.protobuf.java)

@@ -59,7 +59,7 @@ impl LanguageGenerator for KotlinGenerator {
             )?);
         }
 
-        // Aggregate outputs (ServiceFactory, Bootstrap) live under the
+        // Aggregate outputs (ServiceFactory, Bootstrap, KotlinRuntime) live under the
         // "dominant" package: the first service's package. See the same
         // caveat in rust_gen.rs.
         let dominant_package = ir
@@ -89,6 +89,17 @@ impl LanguageGenerator for KotlinGenerator {
             "Bootstrap",
             "kt",
             bootstrap_tpl,
+        )?);
+
+        // `RpcRuntime.gd` finds this file by name.
+        let kotlin_runtime_tpl = KotlinRuntimeTemplate {
+            package: &dominant_package,
+        };
+        files.push(render_file(
+            &dominant_dir,
+            "KotlinRuntime",
+            "kt",
+            kotlin_runtime_tpl,
         )?);
 
         Ok(files)
@@ -145,4 +156,10 @@ struct ServiceFactoryTemplate<'a> {
 struct BootstrapTemplate<'a> {
     package: &'a str,
     services: &'a [ServiceView],
+}
+
+#[derive(Template)]
+#[template(path = "kotlin/KotlinRuntime.kt.jinja", escape = "none")]
+struct KotlinRuntimeTemplate<'a> {
+    package: &'a str,
 }

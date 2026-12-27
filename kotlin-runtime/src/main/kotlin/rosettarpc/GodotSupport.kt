@@ -6,7 +6,7 @@ import godot.core.PackedStringArray
 
 /**
  * Thin gdext-facing helper functions consumed by the *generated* `KotlinRuntime` class (emitted per
- * project by `protoc-gen-rosetta-rpc` into that project's `Bootstrap.kt`; never part of this module
+ * project by `protoc-gen-rosetta-rpc` into that project's `KotlinRuntime.kt`; never part of this module
  * — see the module README for why). These functions never reference any project-specific generated
  * type, only [ServiceRegistry] and Godot builtins, which is what keeps this module free of any
  * dependency on generated code.
