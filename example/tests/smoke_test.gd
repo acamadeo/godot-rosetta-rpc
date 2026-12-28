@@ -5,14 +5,14 @@ extends SceneTree
 #   1. The generated RustRuntime compiles, registers Clock, and dispatches.
 #   2. RpcRuntime.gd (the sole autoload) correctly routes a call to it —
 #      the same path any cross-language RpcClient (Rust, Kotlin, or C#) uses.
-#   3. If this process was launched with a JVM-enabled Godot build (a
-#      `godot-kotlin` binary), check the same for KotlinRuntime/GameService.
+#   3. If the Godot-JVM addon is installed and built (needs Godot 4.7+), check
+#      the same for KotlinRuntime/GameService.
 #   4. If this process was launched with a .NET-enabled Godot build (a
 #      `godot-mono` binary), check the same for CSharpRuntime/Achievements.
 #
-# A vanilla godot4 binary can load neither Kotlin- nor C#-compiled classes,
-# so both checks above are conditional on RpcRuntime actually having the
-# corresponding route. Neither Kotlin- nor C#-compiled global classes are
+# Not every setup can load Kotlin- or C#-compiled classes, so both checks above
+# are conditional on RpcRuntime actually having the corresponding route. Pass
+# `-- --require-service=<service_id>` to fail instead when a route is missing. Neither Kotlin- nor C#-compiled global classes are
 # ClassDB-native, so we use `RpcRuntime.has_service()` to check if
 # `GameService`/`Achievements` has been loaded, rather than `ClassDB.class_exists()`.
 
@@ -103,7 +103,7 @@ func _test_profiler_service(rpc_runtime: Node) -> bool:
 
 func _test_game_service(rpc_runtime: Node) -> bool:
 	if not rpc_runtime.has_service("GameService"):
-		print("smoke_test: no GameService route registered — skipping Kotlin integration check (needs the godot-kotlin binary).")
+		print("smoke_test: no GameService route registered — skipping Kotlin integration check (needs the Godot-JVM addon).")
 		return true
 
 	var request := _encode_ping_request("ping")
@@ -230,6 +230,17 @@ func _test_probe_broken_services_from_csharp(rpc_runtime: Node) -> bool:
 	return passed
 
 
+# Fails if a service passed as `--require-service=<service_id>` is missing.
+func _test_required_services(rpc_runtime: Node) -> bool:
+	var passed := true
+	for arg in OS.get_cmdline_user_args():
+		var service_id := arg.trim_prefix("--require-service=")
+		if service_id != arg and not rpc_runtime.has_service(service_id):
+			push_error("required service '%s' is not registered — did its language runtime load?" % service_id)
+			passed = false
+	return passed
+
+
 func _initialize() -> void:
 	# Wait a frame so the RpcRuntime autoload's _ready() has bootstrapped
 	# every language runtime it found.
@@ -242,6 +253,7 @@ func _initialize() -> void:
 		return
 
 	var passed = true
+	passed = _test_required_services(rpc_runtime) and passed
 	passed = _test_clock_service(rpc_runtime) and passed
 	passed = _test_profiler_service(rpc_runtime) and passed
 	passed = _test_game_service(rpc_runtime) and passed

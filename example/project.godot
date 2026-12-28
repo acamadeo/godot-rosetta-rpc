@@ -17,7 +17,11 @@ RpcRuntime="*res://RpcRuntime.gd"
 
 project/assembly_name="rosetta-rpc-example"
 
+[rendering]
+
+textures/vram_compression/import_etc2_astc=true
+
 [rosetta_rpc]
 
 csharp_rpc_root="res://csharp/generated/rpc"
-kotlin_gdj_root="res://kotlin/gdj"
+kotlin_rpc_root="res://kotlin/generated/rpc"

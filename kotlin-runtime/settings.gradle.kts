@@ -1,6 +1,6 @@
 pluginManagement {
   plugins {
-    // Kept in sync with the Kotlin version the godot-kotlin-jvm Gradle
+    // Kept in sync with the Kotlin version the godot-jvm Gradle
     // plugin resolves.
     kotlin("jvm") version "2.3.20"
   }

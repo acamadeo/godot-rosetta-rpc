@@ -5,23 +5,18 @@ extends Node
 # which services. When a service method is invoked, it delegates the request to the
 # proper runtime.
 
-# Fallback search roots for KotlinRuntime.gdj / CSharpRuntime.cs, used only if
+# Fallback search roots for KotlinRuntime.kt / CSharpRuntime.cs, used only if
 # a project's [rosetta_rpc] section (written by install.py's
-# --kotlin-gdj-root / --csharp-rpc-root flags — see below) doesn't override
+# --kotlin-rpc-root / --csharp-rpc-root flags — see below) doesn't override
 # them.
-# 
-# For Kotlin, this should match the path defined in `build.gradle.kts`:
-# ```
-# registrationFilesDirectory.set(projectDir.resolve("kotlin/gdj"))
-# ```
-# 
-# For C#, this should match the directory where CSharpRuntime.cs is
-# outputted.
-const DEFAULT_KOTLIN_GDJ_SEARCH_ROOT := "res://kotlin/gdj"
+#
+# These should match the directories where protoc-gen-rosetta-rpc outputs
+# KotlinRuntime.kt and CSharpRuntime.cs.
+const DEFAULT_KOTLIN_RPC_SEARCH_ROOT := "res://kotlin/generated/rpc"
 const DEFAULT_CSHARP_RPC_SEARCH_ROOT := "res://csharp/generated/rpc"
 
-var _kotlin_gdj_search_root: String = ProjectSettings.get_setting(
-	"rosetta_rpc/kotlin_gdj_root", DEFAULT_KOTLIN_GDJ_SEARCH_ROOT
+var _kotlin_rpc_search_root: String = ProjectSettings.get_setting(
+	"rosetta_rpc/kotlin_rpc_root", DEFAULT_KOTLIN_RPC_SEARCH_ROOT
 )
 var _csharp_rpc_search_root: String = ProjectSettings.get_setting(
 	"rosetta_rpc/csharp_rpc_root", DEFAULT_CSHARP_RPC_SEARCH_ROOT
@@ -39,18 +34,18 @@ func _ready() -> void:
 		rust_runtime.call("bootstrap")
 		_register_routes(rust_runtime)
 
-	# Unlike gdext, godot-kotlin-jvm classes do not register in ClassDB.
-	# Instead, find the generated .gdj registration file and manually load it.
-	var kotlin_runtime_gdj_path := _recurse_find_file(_kotlin_gdj_search_root, "KotlinRuntime.gdj")
-	if kotlin_runtime_gdj_path != "":
-		var kotlin_runtime_script: Script = load(kotlin_runtime_gdj_path)
+	# Unlike gdext, Godot-JVM classes do not register in ClassDB.
+	# Instead, find the generated KotlinRuntime.kt file and manually load it.
+	var kotlin_runtime_path := _recurse_find_file(_kotlin_rpc_search_root, "KotlinRuntime.kt")
+	if kotlin_runtime_path != "":
+		var kotlin_runtime_script: Script = load(kotlin_runtime_path)
 		if kotlin_runtime_script != null:
 			var kotlin_runtime: Node = kotlin_runtime_script.new()
 			add_child(kotlin_runtime)
 			kotlin_runtime.call("bootstrap")
 			_register_routes(kotlin_runtime)
 
-	# Unlike gdext, godot-kotlin-jvm classes do not register in ClassDB.
+	# Unlike gdext, C# classes do not register in ClassDB.
 	# Instead, find the generated CSharpRuntime.cs file and manually load it.
 	var csharp_runtime_path := _recurse_find_file(_csharp_rpc_search_root, "CSharpRuntime.cs")
 	if csharp_runtime_path != "":
@@ -63,7 +58,7 @@ func _ready() -> void:
 
 	# Adding another language: instantiate its runtime class the same way —
 	# via ClassDB if it registers native classes (like Rust), or via a
-	# directory scan for its own equivalent of a KotlinRuntime.gdj or
+	# directory scan for its own equivalent of a KotlinRuntime.kt or
 	# CSharpRuntime.cs file. Then call _register_routes() on it.
 
 # Returns whether the runtime has invoked service_id.
@@ -85,26 +80,21 @@ func invoke(service_id: String, method_id: String, request_bytes: PackedByteArra
 	return route.node.call(route.invoke_method, service_id, method_id, request_bytes)
 
 
-# Recursively searches under dir_path for a file named filename, returning
+# Recursively searches under dir_path for a script named filename, returning
 # its res://<full_path> (or "" if not found).
+#
+# Uses ResourceLoader rather than DirAccess because it reports the original
+# file names in exported projects too. It only lists files the running Godot
+# can load, so a .kt or .cs file is not found without that language's support.
 func _recurse_find_file(dir_path: String, filename: String) -> String:
-	var dir := DirAccess.open(dir_path)
-	if dir == null:
-		return ""
-	dir.list_dir_begin()
-	var entry := dir.get_next()
-	while entry != "":
-		var entry_path := dir_path.path_join(entry)
-		if dir.current_is_dir():
-			var found := _recurse_find_file(entry_path, filename)
+	var entries := ResourceLoader.list_directory(dir_path)
+	if entries.has(filename):
+		return dir_path.path_join(filename)
+	for entry in entries:
+		if entry.ends_with("/"):
+			var found := _recurse_find_file(dir_path.path_join(entry.trim_suffix("/")), filename)
 			if found != "":
-				dir.list_dir_end()
 				return found
-		elif entry == filename:
-			dir.list_dir_end()
-			return entry_path
-		entry = dir.get_next()
-	dir.list_dir_end()
 	return ""
 
 func _register_routes(

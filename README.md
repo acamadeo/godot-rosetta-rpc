@@ -79,10 +79,9 @@ And call it from any other service or `Node`, written in any language:
 
 ```kotlin
 // Kotlin node
-@RegisterClass
+@Script
 class MyNode : Node2D() {
 
-  @RegisterFunction
   override fun _ready() {
     val services = GeneratedServiceFactory(GodotSupport.makeRpcClient(this))
     val rngService = services.rngService()
@@ -143,7 +142,7 @@ See the [example/](example/) directory for a more fleshed-out example.
 
     If your project generates the Kotlin/C# runtime into non-default locations, override
     the directories `RpcRuntime.gd` scans for them with `--csharp-rpc-root`/
-    `--kotlin-gdj-root` (both default to the conventions this repo's own
+    `--kotlin-rpc-root` (both default to the conventions this repo's own
     `example/` uses).
 
 ## Usage

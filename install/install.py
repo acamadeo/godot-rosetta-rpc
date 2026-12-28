@@ -3,7 +3,7 @@
 Installs `RpcRuntime.gd` into a target Godot project and registers it as an
 autoload in that project's `project.godot`. Also writes the search roots
 RpcRuntime.gd uses to discover the Kotlin/C# runtimes into a `[rosetta_rpc]`
-section of `project.godot` (see --kotlin-gdj-root/--csharp-rpc-root).
+section of `project.godot` (see --kotlin-rpc-root/--csharp-rpc-root).
 """
 
 import argparse
@@ -16,7 +16,7 @@ from util import read_autoload_value, set_config_value, AUTOLOAD_KEY
 FRAMEWORK_ROOT = Path(__file__).resolve().parent.parent
 RPC_RUNTIME_SOURCE = FRAMEWORK_ROOT / "godot" / "RpcRuntime.gd"
 
-DEFAULT_KOTLIN_GDJ_ROOT = "kotlin/gdj"
+DEFAULT_KOTLIN_RPC_ROOT = "kotlin/generated/rpc"
 DEFAULT_CSHARP_RPC_ROOT = "csharp/generated/rpc"
 
 
@@ -24,7 +24,7 @@ def install(
     target_project: Path,
     dest_dir: str | None,
     csharp_rpc_root: str,
-    kotlin_gdj_root: str,
+    kotlin_rpc_root: str,
 ) -> None:
     if not RPC_RUNTIME_SOURCE.is_file():
         raise FileNotFoundError(f"RpcRuntime.gd not found at {RPC_RUNTIME_SOURCE}")
@@ -49,9 +49,9 @@ def install(
     print(f"Registered autoload '{AUTOLOAD_KEY}' in {project_godot}")
 
     set_config_value(project_godot, "rosetta_rpc", "csharp_rpc_root", f"res://{csharp_rpc_root}")
-    set_config_value(project_godot, "rosetta_rpc", "kotlin_gdj_root", f"res://{kotlin_gdj_root}")
+    set_config_value(project_godot, "rosetta_rpc", "kotlin_rpc_root", f"res://{kotlin_rpc_root}")
     print(f"Set rosetta_rpc.csharp_rpc_root = \"res://{csharp_rpc_root}\" in {project_godot}")
-    print(f"Set rosetta_rpc.kotlin_gdj_root = \"res://{kotlin_gdj_root}\" in {project_godot}")
+    print(f"Set rosetta_rpc.kotlin_rpc_root = \"res://{kotlin_rpc_root}\" in {project_godot}")
 
 
 def _resolve_dest_dir(
@@ -111,11 +111,11 @@ def main() -> None:
         ),
     )
     parser.add_argument(
-        "--kotlin-gdj-root",
-        default=DEFAULT_KOTLIN_GDJ_ROOT,
+        "--kotlin-rpc-root",
+        default=DEFAULT_KOTLIN_RPC_ROOT,
         help=(
             "directory (relative to target_project) where RpcRuntime.gd should "
-            f"recursively search for KotlinRuntime.gdj (default: {DEFAULT_KOTLIN_GDJ_ROOT})"
+            f"recursively search for KotlinRuntime.kt (default: {DEFAULT_KOTLIN_RPC_ROOT})"
         ),
     )
     args = parser.parse_args()
@@ -123,7 +123,7 @@ def main() -> None:
         args.target_project.resolve(),
         args.dest_dir,
         args.csharp_rpc_root,
-        args.kotlin_gdj_root,
+        args.kotlin_rpc_root,
     )
 
 

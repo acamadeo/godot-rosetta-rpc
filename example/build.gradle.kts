@@ -1,4 +1,6 @@
-plugins { alias(libs.plugins.godot.kotlin.jvm) }
+import godot.gradle.GodotLanguage
+
+plugins { alias(libs.plugins.godot.jvm) }
 
 repositories { mavenCentral() }
 
@@ -12,7 +14,7 @@ kotlin {
 }
 
 godot {
-  registrationFilesDirectory.set(projectDir.resolve("kotlin/gdj"))
+  languages.set(setOf(GodotLanguage.KOTLIN, GodotLanguage.JAVA))
   isGodotCoroutinesEnabled.set(true)
 }
 

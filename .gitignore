@@ -9,7 +9,9 @@ target
 generated/
 gen/
 example/RpcRuntime.gd
-example/godot_kotlin_configuration.json
+example/addons/jvm
+example/godot_jvm_configuration.json
+example/jvm
 example/.godot/mono
 hidden
 __pycache__
