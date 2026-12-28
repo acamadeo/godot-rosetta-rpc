@@ -9,7 +9,7 @@ library never depends on any project-specific generated code.
 
 ```kotlin
 dependencies {
-  implementation("io.github.acamadeo:godot-rosetta-rpc:0.1.0")
+  implementation("io.github.acamadeo:godot-rosetta-rpc:0.2.0")
 }
 ```
 
